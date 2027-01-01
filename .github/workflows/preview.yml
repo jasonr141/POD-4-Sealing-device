@@ -1,0 +1,29 @@
+name: Windows preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preview.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build and run disposable tests
+        shell: pwsh
+        run: ./build.ps1
+      - name: Publish preview without replacing an existing tag
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem dist -File -Filter '*.zip*').FullName
+          gh release create v0.1.0 $files --target $env:GITHUB_SHA --prerelease --title 'POD 4- Sealing device • v0.1.0' --notes-file RELEASE.md
